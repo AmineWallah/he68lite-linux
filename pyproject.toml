@@ -1,7 +1,30 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
 [project]
-name = "epomaker-bullshit"
-version = "0.1.0"
+name = "epomaker-he68linux"
+version = "0.2.0"
+description = "Linux driver, CLI and GTK configurator for the Epomaker HE68 Lite keyboard"
+readme = "README.md"
 requires-python = ">=3.10"
-dependencies = [
-    "pyusb>=1.3.1",
-]
+license = { text = "MIT" }
+authors = [{ name = "Mohamed Amine Kebouchi" }]
+keywords = ["epomaker", "he68", "keyboard", "hall-effect", "rgb", "linux", "gtk"]
+dependencies = ["pyusb>=1.2"]
+
+[project.optional-dependencies]
+# Prefer your distro's package (python3-gobject / python3-gi + gtk4) over pip for this.
+gui = ["PyGObject>=3.42"]
+
+[project.urls]
+Repository = "https://github.com/AmineWallah/he68lite-linux"
+
+[project.scripts]
+he68lite = "epomaker_he68linux.cli:main"
+
+[project.gui-scripts]
+he68lite-gui = "epomaker_he68linux.gui.app:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]

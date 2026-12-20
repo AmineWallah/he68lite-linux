@@ -1,1 +1,3 @@
-pyusb
+pyusb>=1.2
+# GUI only (better installed from your distro, see README):
+# PyGObject>=3.42
