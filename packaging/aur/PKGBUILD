@@ -10,7 +10,7 @@ depends=('python' 'python-pyusb' 'python-gobject' 'python-cairo' 'gtk4')
 makedepends=('python-build' 'python-installer' 'python-setuptools' 'python-wheel')
 checkdepends=('python-pytest')
 source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
-sha256sums=('SKIP') # replace with the real sum: run updpkgsums after tagging v$pkgver
+sha256sums=('aa66faa384302907dd52f8ff6c4a19dd6fc1e747da31d2827312a0305e41065a')
 
 build() {
   cd "$pkgname-$pkgver"

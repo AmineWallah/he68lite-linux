@@ -22,13 +22,30 @@ from the Windows app.
 
 ## Install
 
-**Arch (AUR):**
+**Arch Linux** (signed pacman repository):
 
 ```sh
-paru -S he68lite-linux    # or yay -S he68lite-linux
+# trust the repository's signing key (once)
+curl -sL https://raw.githubusercontent.com/AmineWallah/he68lite-linux/main/packaging/he68lite-repo.asc \
+  | sudo pacman-key --add -
+sudo pacman-key --lsign-key 79BC5FB1673B4277A6D2ED023E1C9B9021FD5D07
 ```
 
-This installs the udev rule and a desktop entry too. Replug the keyboard once after installing.
+Add to `/etc/pacman.conf`:
+
+```ini
+[he68lite]
+Server = https://github.com/AmineWallah/he68lite-linux/releases/download/repo
+```
+
+Then:
+
+```sh
+sudo pacman -Sy he68lite-linux    # or: paru -S he68lite-linux
+```
+
+Updates arrive with normal system upgrades. The package includes the udev rule and a desktop
+entry; replug the keyboard once after installing.
 
 **Other distros:** system packages (GTK is only needed for the GUI):
 
@@ -147,9 +164,10 @@ The per-key RGB format comes from [epomaker-controller](https://github.com/strod
 
 ## Packaging
 
-`packaging/aur/PKGBUILD` is the AUR package. To release a new version: bump `version` in
-`pyproject.toml`, tag `vX.Y.Z`, then in the AUR repo bump `pkgver`, run `updpkgsums` and
-`makepkg --printsrcinfo > .SRCINFO`, and push.
+`packaging/aur/PKGBUILD` builds the Arch package. To release: bump `version` in `pyproject.toml`,
+commit, then `git tag vX.Y.Z && git push origin main vX.Y.Z`. The `pacman repo` workflow builds,
+signs and publishes the package to the `repo` release. The same PKGBUILD can go to the AUR once
+registrations reopen.
 
 ## Project layout
 

@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=HE68 Lite
+Comment=Configure lighting and actuation of the Epomaker HE68 Lite
+Exec=he68lite-gui
+Icon=input-keyboard
+Terminal=false
+Categories=Settings;HardwareSettings;
+Keywords=keyboard;epomaker;rgb;actuation;hall effect;
+StartupWMClass=io.github.aminewallah.HE68Lite

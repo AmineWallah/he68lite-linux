@@ -1,0 +1,102 @@
+# Builds the Arch package on every version tag and publishes it, signed, as a
+# pacman repository in the rolling GitHub release named "repo".
+#
+# Users add to /etc/pacman.conf:
+#   [he68lite]
+#   Server = https://github.com/AmineWallah/he68lite-linux/releases/download/repo
+#
+# Required repository secrets:
+#   GPG_PRIVATE_KEY  armored secret key used to sign packages and the database
+#   GPG_KEY_ID       its full fingerprint
+
+name: pacman repo
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch: # rebuild the latest tag by hand from the Actions tab
+
+permissions:
+  contents: write
+
+env:
+  REPO_NAME: he68lite
+  RELEASE_TAG: repo
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    container: archlinux:base-devel
+    steps:
+      - name: Install build tools and dependencies
+        run: |
+          pacman -Syu --noconfirm --needed git github-cli pacman-contrib \
+            python python-pyusb python-gobject python-cairo gtk4 \
+            python-build python-installer python-setuptools python-wheel python-pytest
+
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Work out the version
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          if [ "$GITHUB_REF_TYPE" = tag ]; then tag="$GITHUB_REF_NAME"; else tag="$(git describe --tags --abbrev=0 --match 'v*')"; fi
+          version="${tag#v}"
+          if ! grep -q "^version = \"$version\"" pyproject.toml; then
+            echo "::error::tag $tag does not match the version in pyproject.toml"
+            exit 1
+          fi
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+
+      - name: Import the signing key
+        env:
+          GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
+        run: |
+          useradd -m builder
+          printf '%s\n' "$GPG_PRIVATE_KEY" | sudo -u builder gpg --batch --import
+
+      - name: Build and sign the package
+        env:
+          GPG_KEY_ID: ${{ secrets.GPG_KEY_ID }}
+        run: |
+          mkdir /build
+          cp packaging/aur/PKGBUILD /build/
+          sed -i "s/^pkgver=.*/pkgver=$VERSION/; s/^pkgrel=.*/pkgrel=1/" /build/PKGBUILD
+          chown -R builder /build
+          cd /build
+          sudo -u builder updpkgsums
+          sudo -u builder makepkg --noconfirm --sign --key "$GPG_KEY_ID"
+
+      - name: Create the repository database
+        env:
+          GPG_KEY_ID: ${{ secrets.GPG_KEY_ID }}
+        run: |
+          mkdir /repo
+          cp /build/*.pkg.tar.zst /build/*.pkg.tar.zst.sig /repo/
+          chown -R builder /repo
+          cd /repo
+          sudo -u builder repo-add --sign --key "$GPG_KEY_ID" "$REPO_NAME.db.tar.gz" ./*.pkg.tar.zst
+          # repo-add makes symlinks (he68lite.db -> he68lite.db.tar.gz); release assets
+          # can't be symlinks, so replace them with the real files
+          for f in "$REPO_NAME.db" "$REPO_NAME.db.sig" "$REPO_NAME.files" "$REPO_NAME.files.sig"; do
+            if [ -L "$f" ]; then cp --remove-destination "$(readlink -f "$f")" "$f"; fi
+          done
+          rm -f ./*.tar.gz ./*.tar.gz.sig
+          ls -l
+
+      - name: Publish to the "repo" release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd /repo
+          gh release view "$RELEASE_TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 ||
+            gh release create "$RELEASE_TAG" -R "$GITHUB_REPOSITORY" --latest=false \
+              --title "pacman repository" \
+              --notes "Arch Linux repository for he68lite-linux. See the README for setup."
+          # upload first, then delete what is no longer listed, so the repo is never empty
+          gh release upload "$RELEASE_TAG" -R "$GITHUB_REPOSITORY" --clobber ./*
+          gh release view "$RELEASE_TAG" -R "$GITHUB_REPOSITORY" --json assets -q '.assets[].name' |
+            while read -r asset; do
+              [ -e "$asset" ] || gh release delete-asset "$RELEASE_TAG" "$asset" -R "$GITHUB_REPOSITORY" -y
+            done

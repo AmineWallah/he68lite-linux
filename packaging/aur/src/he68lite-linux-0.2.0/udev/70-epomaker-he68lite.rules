@@ -1,0 +1,7 @@
+# Epomaker HE68 Lite (3151:5029): let the logged-in user configure the keyboard
+# without root. Install:
+#   sudo cp udev/70-epomaker-he68lite.rules /etc/udev/rules.d/
+#   sudo udevadm control --reload-rules && sudo udevadm trigger
+# then replug the keyboard. (The 70- prefix matters: uaccess must run before 73-seat-late.)
+SUBSYSTEM=="usb", ATTR{idVendor}=="3151", ATTR{idProduct}=="5029", MODE="0660", TAG+="uaccess"
+KERNEL=="hidraw*", ATTRS{idVendor}=="3151", ATTRS{idProduct}=="5029", MODE="0660", TAG+="uaccess"

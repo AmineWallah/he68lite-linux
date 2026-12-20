@@ -1,0 +1,33 @@
+# Maintainer: Mohamed Amine Kebouchi <aminekebouchi at icloud dot com>
+pkgname=he68lite-linux
+pkgver=0.2.0
+pkgrel=1
+pkgdesc="Driver, CLI and GTK4 configurator for the Epomaker HE68 Lite keyboard (lighting, actuation, presets)"
+arch=('any')
+url="https://github.com/AmineWallah/he68lite-linux"
+license=('MIT')
+depends=('python' 'python-pyusb' 'python-gobject' 'python-cairo' 'gtk4')
+makedepends=('python-build' 'python-installer' 'python-setuptools' 'python-wheel')
+checkdepends=('python-pytest')
+source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
+sha256sums=('SKIP') # replace with the real sum: run updpkgsums after tagging v$pkgver
+
+build() {
+  cd "$pkgname-$pkgver"
+  python -m build --wheel --no-isolation
+}
+
+check() {
+  cd "$pkgname-$pkgver"
+  python -m pytest -q tests
+}
+
+package() {
+  cd "$pkgname-$pkgver"
+  python -m installer --destdir="$pkgdir" dist/*.whl
+  install -Dm644 udev/70-epomaker-he68lite.rules \
+    "$pkgdir/usr/lib/udev/rules.d/70-epomaker-he68lite.rules"
+  install -Dm644 data/io.github.aminewallah.HE68Lite.desktop \
+    "$pkgdir/usr/share/applications/io.github.aminewallah.HE68Lite.desktop"
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}
